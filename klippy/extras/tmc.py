@@ -571,6 +571,7 @@ class TMCVirtualPinHelper:
             self.diag_pin = config.get('diag_pin', None)
             self.diag_pin_field = None
         self.mcu_endstop = None
+        self.homing_callbacks = []
         self.en_pwm = False
         self.pwmthrs = self.coolthrs = self.thigh = 0
         # Register virtual_endstop pin
@@ -593,9 +594,15 @@ class TMCVirtualPinHelper:
                                             self.handle_homing_move_end)
         self.mcu_endstop = ppins.setup_pin('endstop', self.diag_pin)
         return self.mcu_endstop
+    def register_homing_callback(self, callback):
+        # callback(is_begin) runs before the registers are changed for
+        # sensorless homing and again after they have been restored
+        self.homing_callbacks.append(callback)
     def handle_homing_move_begin(self, hmove):
         if self.mcu_endstop not in hmove.get_mcu_endstops():
             return
+        for callback in self.homing_callbacks:
+            callback(True)
         # Enable/disable stealthchop
         self.pwmthrs = self.fields.get_field("tpwmthrs")
         reg = self.fields.lookup_register("en_pwm_mode", None)
@@ -643,6 +650,8 @@ class TMCVirtualPinHelper:
         if reg is not None:
             th_val = self.fields.set_field("thigh", self.thigh)
             self.mcu_tmc.set_register(reg, th_val)
+        for callback in self.homing_callbacks:
+            callback(False)
 
 
 ######################################################################
