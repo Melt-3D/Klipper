@@ -127,6 +127,7 @@ class Melt:
 
         # V/W axes
         self.independent = False
+        self.axes_ready = False
         self.z_min = self.z_max = 0.
         self.max_z_velocity = self.max_z_accel = 0.
         self.axes = [ZOffsetAxis(self, config, 'V', 'stepper_z1'),
@@ -218,6 +219,7 @@ class Melt:
         for axis in self.axes:
             axis.stepper = self.lookup_stepper(axis.stepper_name)
             toolhead.add_extra_axis(axis, 0.)
+        self.axes_ready = True
     def is_z_homed(self):
         toolhead = self.printer.lookup_object('toolhead')
         eventtime = self.printer.get_reactor().monotonic()
@@ -226,6 +228,12 @@ class Melt:
     def get_offsets(self):
         pos = self.printer.lookup_object('toolhead').get_position()
         return [pos[axis.get_index()] for axis in self.axes]
+    def get_status(self, eventtime):
+        v_offset = w_offset = 0.
+        if self.axes_ready:
+            v_offset, w_offset = self.get_offsets()
+        return {'v_offset': v_offset, 'w_offset': w_offset,
+                'independent': self.independent}
     def set_independent(self):
         if self.independent:
             return
@@ -290,11 +298,6 @@ class Melt:
         mode = "independent" if self.independent else "synced"
         gcmd.respond_info("V offset: %.4f, W offset: %.4f (%s)"
                           % (v_offset, w_offset, mode))
-
-    def get_status(self, eventtime):
-        v_offset, w_offset = self.get_offsets()
-        return {'v_offset': v_offset, 'w_offset': w_offset,
-                'independent': self.independent}
 
     def _check_collision(self, angle, length, width):
         toolhead = self.printer.lookup_object('toolhead')
