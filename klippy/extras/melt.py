@@ -291,6 +291,11 @@ class Melt:
         gcmd.respond_info("V offset: %.4f, W offset: %.4f (%s)"
                           % (v_offset, w_offset, mode))
 
+    def get_status(self, eventtime):
+        v_offset, w_offset = self.get_offsets()
+        return {'v_offset': v_offset, 'w_offset': w_offset,
+                'independent': self.independent}
+
     def _check_collision(self, angle, length, width):
         toolhead = self.printer.lookup_object('toolhead')
         curpos = toolhead.get_position()
